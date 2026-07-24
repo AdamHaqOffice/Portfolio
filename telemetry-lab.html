@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Interactive TypeScript telemetry dashboard demo by Mohammed Adam Haq." />
+  <meta name="theme-color" content="#07111f" />
+  <title>Telemetry Lab | Mohammed Adam Haq</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="telemetry.css" />
+</head>
+<body class="lab-body">
+  <header class="lab-header">
+    <div class="shell lab-nav">
+      <a class="brand" href="index.html#projects">
+        <span class="brand-mark" aria-hidden="true">MAH</span>
+        <span class="brand-copy"><strong>Telemetry Lab</strong><small>Interactive TypeScript demo</small></span>
+      </a>
+      <div class="lab-nav-actions">
+        <span class="lab-status"><i></i> Simulation online</span>
+        <a class="button button-small button-ghost" href="index.html#projects">Back to portfolio</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="lab-main shell">
+    <section class="lab-intro">
+      <div>
+        <p class="eyebrow">Browser telemetry prototype</p>
+        <h1>A small sensor dashboard that runs in the browser.</h1>
+        <p>This TypeScript demo creates sample room readings, draws a live SVG chart, checks pressure limits, and records events as the data changes.</p>
+      </div>
+      <div class="lab-actions">
+        <button class="button button-primary" id="alarm-button" type="button">Simulate pressure alarm</button>
+        <button class="button button-secondary" id="pause-button" type="button" aria-pressed="false">Pause stream</button>
+      </div>
+    </section>
+
+    <section class="metric-grid" aria-label="Current environmental readings">
+      <article class="metric-card" data-metric="pressure">
+        <div class="metric-top"><span>Pressure</span><small id="pressure-status">Normal</small></div>
+        <strong><span id="pressure-value">-6.2</span> <em>Pa</em></strong>
+        <div class="metric-spark"><svg viewBox="0 0 140 34" role="img" aria-label="Pressure trend"><polyline id="pressure-spark" points="" /></svg></div>
+        <p>Target range <span id="pressure-range">−12.0 to −2.5 Pa</span></p>
+      </article>
+      <article class="metric-card" data-metric="temperature">
+        <div class="metric-top"><span>Temperature</span><small>Stable</small></div>
+        <strong><span id="temperature-value">21.4</span> <em>°C</em></strong>
+        <div class="metric-spark"><svg viewBox="0 0 140 34" role="img" aria-label="Temperature trend"><polyline id="temperature-spark" points="" /></svg></div>
+        <p>Comfort target 20 to 23 °C</p>
+      </article>
+      <article class="metric-card" data-metric="humidity">
+        <div class="metric-top"><span>Humidity</span><small>Normal</small></div>
+        <strong><span id="humidity-value">44</span> <em>%RH</em></strong>
+        <div class="metric-spark"><svg viewBox="0 0 140 34" role="img" aria-label="Humidity trend"><polyline id="humidity-spark" points="" /></svg></div>
+        <p>Target range 30 to 60 %RH</p>
+      </article>
+      <article class="metric-card" data-metric="ach">
+        <div class="metric-top"><span>Air changes</span><small>On target</small></div>
+        <strong><span id="ach-value">12.1</span> <em>ACH</em></strong>
+        <div class="metric-spark"><svg viewBox="0 0 140 34" role="img" aria-label="ACH trend"><polyline id="ach-spark" points="" /></svg></div>
+        <p>Minimum target 12.0 ACH</p>
+      </article>
+    </section>
+
+    <section class="lab-grid">
+      <article class="lab-panel chart-panel">
+        <div class="panel-title">
+          <div><p class="eyebrow">Live stream</p><h2>Pressure trend</h2></div>
+          <div class="chart-legend"><span><i class="legend-reading"></i> Reading</span><span><i class="legend-limit"></i> Limits</span></div>
+        </div>
+        <div class="chart-wrap">
+          <svg id="pressure-chart" viewBox="0 0 760 330" role="img" aria-labelledby="chart-title chart-desc">
+            <title id="chart-title">Live pressure readings</title>
+            <desc id="chart-desc">A simulated time series of room pressure measured in pascals.</desc>
+            <g id="chart-grid"></g>
+            <g id="chart-limits"></g>
+            <polyline id="chart-line" points="" />
+            <g id="chart-points"></g>
+            <g id="chart-labels"></g>
+          </svg>
+        </div>
+        <div class="chart-footer"><span id="sample-count">0 samples</span><span>Updates every 1.4 seconds</span></div>
+      </article>
+
+      <aside class="lab-sidebar">
+        <article class="lab-panel threshold-panel">
+          <div class="panel-title"><div><p class="eyebrow">Alarm rules</p><h2>Pressure limits</h2></div></div>
+          <label>Upper limit <span><output id="upper-output">−2.5</output> Pa</span>
+            <input id="upper-limit" type="range" min="-8" max="0" step="0.5" value="-2.5" />
+          </label>
+          <label>Lower limit <span><output id="lower-output">−12.0</output> Pa</span>
+            <input id="lower-limit" type="range" min="-20" max="-5" step="0.5" value="-12" />
+          </label>
+          <div class="logic-box"><code>alarm = reading &gt; upper || reading &lt; lower</code></div>
+        </article>
+
+        <article class="lab-panel event-panel">
+          <div class="panel-title"><div><p class="eyebrow">Event stream</p><h2>Latest activity</h2></div><button id="clear-events" class="text-link" type="button">Clear</button></div>
+          <ol id="event-list" aria-live="polite"></ol>
+        </article>
+      </aside>
+    </section>
+
+    <section class="lab-code lab-panel">
+      <div>
+        <p class="eyebrow">How it works</p>
+        <h2>The code behind the demo.</h2>
+        <p>The demo uses TypeScript interfaces for readings and alarm events, keeps a small rolling set of data, and creates the SVG chart directly in the browser.</p>
+      </div>
+      <pre><code>interface Reading {
+  timestamp: number;
+  pressure: number;
+  temperature: number;
+  humidity: number;
+  ach: number;
+}
+
+const isAlarm = pressure &gt; upperLimit || pressure &lt; lowerLimit;</code></pre>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="shell footer-grid"><div><strong>Telemetry Lab</strong><p>A working portfolio demo by Mohammed Adam Haq.</p></div><div class="footer-links"><a href="index.html#projects">Back to projects</a><a href="src/telemetry-lab.ts">View TypeScript source</a></div></div></footer>
+
+  <script src="telemetry-lab.js" defer></script>
+</body>
+</html>
